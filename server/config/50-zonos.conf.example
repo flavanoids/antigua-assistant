@@ -1,0 +1,14 @@
+# ZONOS3-Mini front voice. Kokoro speaks only if ZONOS fails.
+# Install on the PRIMARY only, as /etc/systemd/system/antigua-tts.service.d/50-zonos.conf:
+#   server/scripts/render_unit.py server/config/50-zonos.conf.example | sudo tee <that path>
+# Back to plain Kokoro: server/scripts/tts_engine.sh kokoro
+[Unit]
+Wants=antigua-zonos.service
+After=antigua-zonos.service
+
+[Service]
+Environment=ZONOS_URL=http://127.0.0.1:5510/v2/generate
+Environment=ZONOS_VOICE=@ZONOS_DIR@/servers/ggml/gguf/voices/Spanish/Ximena_es_F_1.embedding.npy
+# Stock ZONOS3-Mini voices (MIT, in the ZONOS checkout); a voice pack's own
+# embedding (voices/_template) replaces them.
+Environment=ZONOS_VOICE_EN=@ZONOS_DIR@/servers/ggml/gguf/voices/English/Savannah_en-American_F_1.embedding.npy

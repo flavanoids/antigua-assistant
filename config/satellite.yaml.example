@@ -1,0 +1,29 @@
+# Copy to config/satellite.yaml (git-ignored) and set your hosts.
+mqtt:
+  broker: "localhost"           # Mosquitto runs on the satellite itself
+  port: 1883
+
+server:
+  host: "10.77.0.1"             # primary server (WireGuard address, network/README.md)
+  port: 9393
+  fallback_host: "10.77.0.3"    # backup server; takes over when the primary is down
+  fallback_port: 9394
+  health_check_interval: 20     # seconds between primary probes
+
+satellite:
+  antigua_volume_pct: 70        # Antigua speaking level 0-100; independent of the AirPlay sink volume
+  # alarm_volume_pct: 75        # Alarm ring level (0-100)
+  # repeat_timers: false        # Timers ring once and finish (default: false)
+  # repeat_alarms: false        # Alarms ring once and finish (default: false; true repeats until "stop")
+  # alarm_ring_seconds: 5.0     # bell length per ring (short: the mic hears the wake word between rings)
+  # alarm_repeat_seconds: 30.0  # if repeat is enabled, rings again this often until "stop" / wake word
+  # alarm_max_seconds: 300.0    # ...for at most this long
+  # output_device: "alsa_output.platform-soc_sound.stereo-fallback"
+  #                             # PulseAudio sink (default: HiFiBerry DAC+); see `pactl list short sinks`
+
+display:
+  enabled: false                # PinedaView MQTT integration — off by default
+
+# The satellite is audio output only: TTS/alarm playback + AirPlay via
+# shairport-sync. Wake word + STT capture run in the kitchen-mic bridge
+# (kitchen-mic/bridge/kitchen_bridge.py).

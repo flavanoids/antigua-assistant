@@ -1,0 +1,19 @@
+# ZONOS3-Mini TTS on the GPU (Vulkan), the primary's front voice; Kokoro
+# (antigua-tts) speaks when it fails. Primary only. Install:
+#   server/scripts/render_unit.py server/antigua-zonos.service | sudo tee /etc/systemd/system/antigua-zonos.service
+# Plan + rollback: `server/scripts/tts_engine.sh`
+[Unit]
+Description=Antigua ZONOS3-Mini TTS (Vulkan GPU) on 127.0.0.1:5510 — primary voice; Kokoro (antigua-tts) is the fallback
+After=network.target
+Before=antigua-server.service
+
+[Service]
+Type=simple
+WorkingDirectory=@ZONOS_DIR@/servers/ggml
+ExecStart=@ZONOS_DIR@/servers/ggml/build/zonos3-server gguf/backbone-ptq.gguf --gpu --host 127.0.0.1 --port 5510 --batch 2
+Restart=on-failure
+RestartSec=5
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

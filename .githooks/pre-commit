@@ -1,0 +1,60 @@
+#!/bin/sh
+# The live checkout (branch "live") only moves by server/scripts/release.sh.
+# Day-to-day work happens in a separate worktree on development.
+if [ "$(git branch --show-current)" = live ] && [ -z "$ANTIGUA_RELEASE" ]; then
+  echo "pre-commit: this is the live checkout; commit in the development worktree." >&2
+  exit 1
+fi
+
+# Block recordings and chat/transcript logs from ever being committed.
+# Only generated cues in audio/ and server/static_audio/ are allowed.
+# Enable per clone: git config core.hooksPath .githooks
+bad=$(git diff --cached --name-only --diff-filter=ACR | grep -iE \
+  '\.(wav|mp3|flac|ogg|opus|m4a|aac|webm|pcm|raw|log|jsonl)$|(^|/)(captures|transcripts|conversations|chat_logs|logs|fixtures)/' \
+  | grep -vE '^(audio/[^/]+\.wav|server/static_audio/[^/]+\.(wav|ogg))$' \
+  | grep -vE '^tests/fixtures/[^/]+\.(ya?ml|json)$')
+if [ -n "$bad" ]; then
+  echo "pre-commit: refusing to commit recordings or chat/transcript logs:" >&2
+  echo "$bad" | sed 's/^/  /' >&2
+  exit 1
+fi
+
+# Block personal details (home IPs, paths, names, location) in added lines.
+# Patterns are extended regexes, one per line, in .githooks/private-patterns —
+# git-ignored, because listing them in a tracked file would publish them.
+# Real values belong in the git-ignored configs (*.example.* are the templates).
+top=$(git rev-parse --show-toplevel)
+patterns=$(mktemp)
+trap 'rm -f "$patterns"' EXIT
+printf '%s\n' 'ssh -i ' 'BEGIN [A-Z ]*PRIVATE KEY' >"$patterns"
+# Other worktrees fall back to the main checkout's copy (it is git-ignored, so
+# a new worktree starts without one).
+private="$top/.githooks/private-patterns"
+[ -f "$private" ] || private="$(git rev-parse --path-format=absolute --git-common-dir)/../.githooks/private-patterns"
+if [ -f "$private" ]; then
+  grep -Ev '^[[:space:]]*(#|$)' "$private" >>"$patterns"
+fi
+# LICENSE is exempt: the copyright holder's name is meant to be public.
+leaks=$(git diff --cached --name-only --diff-filter=ACMR -- . ':!.githooks/pre-commit' ':!LICENSE' \
+  | while IFS= read -r f; do
+  git diff --cached -U0 -- "$f" | grep '^+' | grep -v '^+++' \
+    | grep -Ef "$patterns" | sed "s|^+|$f: |"
+done)
+if [ -n "$leaks" ]; then
+  echo "pre-commit: personal details in added lines (see .githooks/private-patterns):" >&2
+  printf '%s\n' "$leaks" | cut -c1-160 | sed 's/^/  /' >&2
+  echo "Move them to a git-ignored config, or git commit --no-verify if intended." >&2
+  exit 1
+fi
+
+# Lint debt only goes down (ruff-target.toml, lint-baseline.json).
+# The server venv's ruff is the version CI pins; another may count differently.
+ruff="$(git rev-parse --path-format=absolute --git-common-dir)/../venv/bin/ruff"
+[ -x "$ruff" ] || ruff=$(command -v ruff || true)
+if [ -x "$ruff" ]; then
+  python3 "$top/server/scripts/lint_ratchet.py" --ruff "$ruff" --config "$top/ruff-target.toml" \
+    --baseline "$top/lint-baseline.json" >/dev/null || exit 1
+fi
+
+# Inline suppressions (noqa, type: ignore) only go down (suppressions-baseline.json).
+python3 "$top/server/scripts/suppressions.py" >/dev/null || exit 1

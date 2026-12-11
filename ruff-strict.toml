@@ -1,0 +1,38 @@
+# Strict lint tier (the chat quality design notes, section 4).
+# The repo-wide config in pyproject.toml catches bugs only; modules listed
+# here are also held to docstrings, low complexity and modern, simple code.
+# Add a module when it's new or rewritten; never remove one.
+#
+#   ruff check --config ruff-strict.toml
+extend = "pyproject.toml"
+include = [
+    "server/scripts/ask.py",
+    "server/scripts/doctor.py",
+    "server/scripts/setup_config.py",
+    "server/antigua_core/reply_polish.py",
+    "server/antigua_core/reply_guard.py",
+    "server/antigua_core/claims.py",
+    "server/antigua_core/house_now.py",
+    "tests/test_claims_live.py",
+    "tests/test_prompts.py",
+    "server/antigua_core/prompts.py",
+    "server/antigua_core/privacy.py",
+    "server/antigua_core/worldview.py",
+    "tests/test_privacy_worldview.py",
+    "server/antigua_core/ambient.py",
+    "server/antigua_core/shortcuts.py",
+    "server/antigua_core/normalize.py",
+    "server/antigua_core/speech_stream.py",
+    "server/antigua_core/intents/repeat.py",
+    "server/scripts/chat_eval.py",
+]
+
+[lint]
+extend-select = ["D1", "C901", "SIM", "UP", "RET", "PERF", "ARG", "BLE"]
+ignore = [
+    "D105", "D107",   # dunder and __init__ docstrings: the class docstring covers them
+    "SIM905",         # "a b c".split() reads better than a 100-item list literal
+]
+
+[lint.mccabe]
+max-complexity = 10

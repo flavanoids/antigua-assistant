@@ -1,0 +1,42 @@
+# Try Antigua with no microphone, speaker or GPU: Ollama, SearXNG and the
+# server on the CPU, and you type. From the repo root:
+#
+#   docker compose -f docker/compose.try.yaml up -d
+#   python3 server/scripts/ask.py              # or: ask.py "what's the weather"
+#
+# The first start pulls the model (a few GB). Answers take a few seconds on
+# a CPU; a GPU install (docs/deployment.md) answers in under one.
+name: antigua-try
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes: [ollama:/root/.ollama]
+    restart: unless-stopped
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on: [ollama]
+    environment: { OLLAMA_HOST: "http://ollama:11434" }
+    entrypoint: ["sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull ${ANTIGUA_MODEL:-qwen3.5:4b}"]
+    restart: "no"
+  searxng:
+    image: searxng/searxng:2026.10.11-ad46ebd7d
+    volumes: [../searxng/searxng/settings.yml.example:/etc/searxng/settings.yml:ro]
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-change-me-for-anything-but-a-try-out}
+    restart: unless-stopped
+  antigua:
+    build: { context: .., dockerfile: docker/Dockerfile }
+    depends_on:
+      ollama-pull: { condition: service_completed_successfully }
+      searxng: { condition: service_started }
+    environment:
+      ANTIGUA_MODEL: ${ANTIGUA_MODEL:-qwen3.5:4b}
+      ANTIGUA_CITY: ${ANTIGUA_CITY:-}
+    ports: ["127.0.0.1:${ANTIGUA_PORT:-9393}:9393"]
+    volumes: [antigua-config:/config, antigua-data:/app/data]
+    restart: unless-stopped
+volumes:
+  ollama:
+  antigua-config:
+  antigua-data:

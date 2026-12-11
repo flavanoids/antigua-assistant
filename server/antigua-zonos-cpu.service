@@ -1,0 +1,23 @@
+# ZONOS3-Mini TTS on the BACKUP's CPU (backup-class box: the 4 GB GPU holds the
+# fallback LLM, and the two don't fit together). Same API as antigua-zonos on the
+# primary, so a failover speaks in the house voice, not Kokoro. Kokoro
+# (antigua-tts) still speaks when a take fails or runs past ZONOS_TIMEOUT_S.
+# @ZONOS_DIR@ holds an AVX2 CPU-only build (GGML_NATIVE=OFF: the primary's native
+# build crashes on older CPUs) in bin/ + lib/, and gguf/ (backbone-ptq,
+# zac-keep2, steer, spk-encoder). Installed by deploy_fallback.sh when
+# FALLBACK_ZONOS_DIR is set. ~3-3.7 s per 4-6 s line (Kokoro there: 1.8-2.7 s).
+[Unit]
+Description=Antigua ZONOS3-Mini TTS (CPU) on 127.0.0.1:5510 — backup voice; Kokoro (antigua-tts) is the fallback
+After=network.target
+Before=antigua-tts.service
+
+[Service]
+Type=simple
+WorkingDirectory=@ZONOS_DIR@
+Environment=LD_LIBRARY_PATH=@ZONOS_DIR@/lib
+ExecStart=@ZONOS_DIR@/bin/zonos3-server gguf/backbone-ptq.gguf --cpu --host 127.0.0.1 --port 5510 --batch 1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+# Household shortcuts (antigua_core/shortcuts.py). Copy to shortcuts.yaml
+# (git-ignored) and edit; changes apply on the next request, no restart.
+#
+# say:     the phrase(s), matched as the whole request ("hey Antigua", "can
+#          you", "please" and punctuation don't matter). A trailing "in the
+#          living room" picks that speaker.
+# play:    one exact playlist / album / song: paste its Apple Music link
+#          (Share → Copy Link) or a Music Assistant uri.
+# shuffle: true to shuffle it.
+# volume:  optional 0-100, set every time it plays (play: shortcuts only).
+# do:      or instead, any request Antigua already understands.
+# speaker: optional default speaker (a key from server.yaml music.speakers).
+#
+# Only a hand edit adds a shortcut; voice can't.
+
+shortcuts:
+  - say: [play classic for the dogs, play classical for the dogs, play classical music for the dogs]
+    play: https://music.apple.com/us/playlist/symphonic-essentials/pl.f21fb00e0f4b4a299c11a973ab3d71e2
+    shuffle: true
+    volume: 30
+
+  - say: [bedtime sounds, time for bed]
+    do: play rain sounds for two hours
+
+  - say: [dog storm mode, storm mode, fireworks mode]
+    do: play brown noise everywhere

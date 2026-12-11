@@ -1,0 +1,25 @@
+# Installed on the backup by server/scripts/deploy_fallback.sh
+[Unit]
+Description=Antigua Fallback Server (TTS-only until the primary is down)
+After=network-online.target ollama.service antigua-tts.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@ANTIGUA_DIR@
+Environment=PYTHONUNBUFFERED=1
+# glibc gives every thread its own 64 MB malloc arena (up to 8 per core), and
+# the per-request HTTP threads left 47 of them holding 0.9 GB. Two is plenty
+# here: the heavy work is in the models and the GPU servers, not in malloc.
+Environment=MALLOC_ARENA_MAX=2
+# Whisper tiny is pre-fetched by deploy_fallback.sh; the takeover must not
+# depend on reaching huggingface.co.
+Environment=HF_HUB_OFFLINE=1
+ExecStart=@ANTIGUA_DIR@/venv/bin/python3 @ANTIGUA_DIR@/server/antigua.py --role backup
+Restart=always
+RestartSec=5
+StandardOutput=append:@ANTIGUA_DIR@/logs/fallback.log
+StandardError=append:@ANTIGUA_DIR@/logs/fallback.log
+
+[Install]
+WantedBy=multi-user.target

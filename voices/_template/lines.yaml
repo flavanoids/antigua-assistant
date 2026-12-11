@@ -1,0 +1,7 @@
+# Fixed lines in this voice; leave a list out to keep the defaults (chat.py).
+openers:          # starting a chat ("let's talk")
+  - "I'm all ears."
+goodbyes:         # ending one
+  - "Okay, talk later."
+switch_in:        # said in this voice when someone switches to it; {name} = this pack's name
+  - "Okay, {name}'s voice it is."

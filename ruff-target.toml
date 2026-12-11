@@ -1,0 +1,65 @@
+# The target lint standard (overhaul Phase 0). Every rule ruff has, minus the
+# few that contradict each other or the formatter. Each exclusion says why.
+#
+# Files reach it one at a time: lint-baseline.json records how many findings
+# each file still has, and server/scripts/lint_ratchet.py fails CI when a file
+# gains one. A file at zero leaves the baseline and has to stay at zero.
+# Inline `# noqa` is not used to get there.
+
+target-version = "py311"   # oldest interpreter in use (the satellite Pi)
+line-length = 100
+extend-exclude = ["venv", "venv-*", "searxng", "kitchen-mic/esphome"]
+
+[lint]
+select = ["ALL"]
+# Typographic dashes and quotes appear in prompts and spoken replies on
+# purpose. Only these are allowed; any other look-alike character is flagged.
+allowed-confusables = ["—", "–", "’", "‘", "“", "”", "×", "−"]
+ignore = [
+    # The formatter owns these; ruff's docs say to turn them off with it.
+    "COM812", "ISC001",
+    # Pairs where one rule forbids what the other requires. The Google
+    # convention below picks one side of each.
+    "D203", "D213",
+    # TODO comments carry no author or issue link in this repository.
+    "TD002", "TD003",
+    # A copyright line in every file would repeat the owner's name 260 times;
+    # LICENSE at the root covers the whole repository.
+    "CPY001",
+    # Flags every subprocess call, safe argument lists included. Shell use is
+    # still caught (S602, S604-S607); each subprocess call is listed in the
+    # security review instead.
+    "S603",
+]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.pep8-naming]
+# http.server dispatches to do_GET, do_POST, ...: the stdlib's names, kept
+# when a handler subclasses our own base (http_base.AntiguaRequestHandler).
+extend-ignore-names = ["do_*"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.flake8-quotes]
+inline-quotes = "double"
+
+[lint.per-file-ignores]
+# Tests use bare asserts, private access to the code under test, magic values
+# as expected results, and are scripts rather than a package that print their
+# progress when run by hand. Each sets up sys.path and an isolated data dir
+# before importing antigua_core (E402).
+"tests/**" = ["S101", "SLF001", "PLR2004", "INP001", "D", "ANN", "T201", "E402"]
+# Operator scripts talk to a terminal and are run directly, not imported.
+"server/scripts/**" = ["T201", "INP001"]
+"kitchen-mic/bridge/tools/**" = ["T201", "INP001"]
+"audio/generate_cues.py" = ["T201", "INP001"]
+# numpy, soundfile and scipy are installed on TTS hosts only, so the jingle
+# imports them on first use instead of at module load. The voice-training
+# skill joins its countdown audio with the same libraries.
+"server/antigua_core/audio_jingle.py" = ["PLC0415"]
+"server/antigua_core/skills/voice_training.py" = ["PLC0415"]
+"server/antigua_core/stt.py" = ["PLC0415"]  # faster_whisper loads on first use, not at import
+

@@ -1,0 +1,43 @@
+# Voice pack template (antigua_core/voices.py, plan the voice packs design notes).
+# Copy this folder to /etc/antigua/voices/<id>/ on the primary. Packs never go in git:
+# they hold a real person's voice and personality.
+# Every field below except id, name and consent is optional: anything left out
+# keeps Antigua's default, so a pack only says how this voice differs.
+
+id: example            # folder name if left out; lowercase, no spaces
+name: Example          # spoken name ("switch to Example's voice")
+aliases: []            # other names people call this voice by
+default: false         # true on exactly one pack: the house voice
+consent:               # required: whose voice it is and when they agreed
+  by: example
+  date: 2026-01-01
+# person: <Name>       # whose voice, as speaker ID names them (default: consent.by)
+grammar_gender: f      # Antigua's own Spanish agreement in this voice: f (lista) or m (listo)
+
+sound:                 # ZONOS3 on the primary; leave out to keep the default sound
+  en:
+    embedding: en.embedding.npy        # relative to this folder, or an absolute path
+    controls: {expressive.expressive: 3}
+    conditions: {fmax: 20000, loudness: -19}
+    tilt_db: -14.0
+  # es: same keys; with no es, Spanish uses the en embedding and the default controls
+
+kokoro:                # the fallback voice (the backup box, or when ZONOS fails): a blend of
+  en: {af_bella: 0.45, af_heart: 0.30, ef_dora: 0.25}    # Kokoro voices, so it keeps this
+  # es: {ef_dora: 0.70, af_bella: 0.20, af_heart: 0.10}  # voice's gender and feel
+
+style:                 # code defaults in chat.py / persona.py when left out
+  # sass: 2            # 0 warm .. 3 sharp
+  # edge: [warm, dry, sassy, sharp]   # exactly 4 tone lines, warm to sharp
+  # joke_styles: ["Very dry and deadpan", "A pun, groan included, played straight"]
+  # chat_hint: "You're in a relaxed back-and-forth chat. ..."
+  # voice_remark_hint: "They're remarking that you sound like someone in this house: ..."
+  # filler_rate: 0.35  # share of chat replies that get a spoken opener (placed by fillers.py)
+  # fillers: ["Well,", "Yeah,", "Hm,", "So,", "Oh,", "Uh,"]
+  # fillers_es: ["Pues,", "Mmm,", "Bueno,", "Ay,"]
+
+# tone:                # sound per reply kind (chat, task, alert), laid over sound.*.controls
+#   alert: {expressive.expressive: 2, pitch.pitch_range: 0}
+
+topics: []             # topics this voice answers instead of the voice speaking now (silent swap):
+                       # cooking sports weather news music movies knowledge chat home timers travel money

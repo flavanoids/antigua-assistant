@@ -1,0 +1,898 @@
+# Routing fixtures — utterance -> the route run_pipeline should take.
+#
+# Asserted by tests/test_routing.py against server.antigua_server.classify().
+# Route names must appear in ROUTE_ORDER.
+#
+# This file exists because every skill is regex-routed and the routes compete:
+# is_search_request() already carries six negative guards to stop it stealing
+# utterances from news, weather, time, date, timers and memory. Each new skill
+# adds more. These fixtures turn "did I break an old skill" from something you
+# find out in the kitchen into something you find out before deploying.
+#
+# When adding a skill, add its trigger phrases here AND the phrases from
+# neighbouring skills it is most likely to steal.
+#
+# Two sections:
+#   routes      — must route as stated. A mismatch fails the suite.
+#   known_gaps  — currently route wrong. Recorded, not fixed. The suite fails
+#                 if one starts passing, so fixing a bug forces promoting it
+#                 into `routes` rather than leaving a stale entry behind.
+
+routes:
+
+  research:
+    - research Houston's weather patterns over the last 30 years
+    - look into whether we should get a heat pump
+    - can you dig into the best robot vacuum for pet hair
+    - find the best price on a Ninja Creami
+    - where's the cheapest place to buy AirPods
+    - compare the Pixel 11 and the iPhone 18
+    - is the Ninja Swirl worth it
+    - how have Houston summers changed over the years
+    - what are the pros and cons of solar panels
+    - which is better for a small kitchen, an air fryer or a toaster oven
+    - should I get an air fryer or a toaster oven for a small kitchen
+
+  volume:
+    - turn it up
+    - turn it down
+    - too quiet
+    - speak up
+    - too loud
+    - turn the volume down
+    # One-word trigger — exempted from the garbage filter (2026-07-27)
+    - louder
+
+  ambient:
+    - make rain sounds
+    - play rain sounds
+    - play white noise
+    - play brown noise in the living room
+    - put on fireplace sounds for an hour
+    - play the sound of the ocean
+    - make it sound like it's raining
+    - play coffee shop ambience
+    - what sounds can you play
+    - stop the rain sounds
+
+  funny_sound:
+    - Play a funny sound.
+    - play a funny sound
+    - play me a funny sound effect
+    - play another funny sound
+    - make a funny noise
+    - play a random sound
+
+  podcast:
+    - Play Apple News today.
+    - play apple news
+    - play the Apple News Today podcast
+    - play yesterday's Apple News Today
+    - play Friday's apple news today
+    - put on the latest Apple News Today
+    - play Apple News Today on the soundbar
+    - play Up First
+    - play NPR's Up First
+    - play Saturday's Up First
+
+  music:
+    - play Rain by the Beatles
+    - play Ocean Eyes
+    - play whale sounds
+    - play Sounds of Silence
+    - play the tetris theme
+    - play tetris music
+    # Transport controls (was the `media` route)
+    - next song
+    - next track
+    - skip this song
+    - skip
+    - previous song
+    - go back a track
+    - pause the music
+    - pause
+    - resume the music
+    - stop the music
+    # A playing podcast episode is on the music queue (2026-09-28)
+    - stop apple news
+    - pause the podcast
+    - resume the podcast
+    - stop up first
+    # Bare Alexa-style controls — used to be dropped as one-word noise (2026-09-25)
+    - play
+    - Play!
+    - stop
+    - stop it
+    - continue
+    # Habit from the Echo; STT keeps the name when it's said mid-sentence
+    - Alexa, can you pause?
+    # Whisper's usual mishearing of "play" over music
+    - Played Chapel Room.
+    - restart the song
+    - play it again
+    - replay the album
+    - start the album over
+    - repeat this song
+    - repeat the album
+    - turn off repeat
+    - shuffle
+    - turn off shuffle
+    - what song is this
+    - who sings this
+    - turn the music up
+    - set the music volume to 30
+    - move the music to the soundbar
+    # Playing
+    - play Beyonce
+    - play Beyonce's newest album
+    - play the album Lemonade
+    - play Halo by Beyonce
+    - play the song Halo
+    - play some jazz
+    - play Bad Bunny songs from 2021
+    - play the song that goes I'm in love with the shape of you
+    - play Adele in the bedroom
+    - play Taylor Swift on the living room tv
+    - play the second one
+    - put on some Bad Bunny
+    - I want to hear Rosalia
+    # Discography questions
+    - what are the names of the older albums by Toro y Moi
+    - what's Beyonce's latest album
+    - what albums does Toro y Moi have
+
+  flights:
+    - track United 1234 on Friday
+    - track my mom's flight, Southwest 2210 tomorrow
+    - follow flight UA 1234 on December 12th
+    - what flights are you tracking
+    - stop tracking United 1234
+  outlets:
+    - turn on the tree
+    - turn off the tree lights
+    - turn on the staircase garland
+    - backyard lights on
+    - turn on the lights outside
+    - turn off all the christmas lights
+    - turn off the christmas lights
+    - turn everything off
+    - turn off the tree in 30 minutes
+    - is the tree on
+    - which christmas lights are on
+  govee:
+    - turn on the hallway lights
+    - turn off all the lights
+    - set the rope light to purple
+    - set the chandelier to 5700 kelvin
+    - make the chandelier daylight
+    - set the hallway lights to warm white
+    - set the tv lights to 50 percent
+    - dim the hallway lights
+    - turn on the pink lights
+    # Collision: "tv bar" / "tv lights" must reach Govee, not the Roku regex.
+    - turn on the tv bar
+    - set the tv bar to blue
+    - hallway lights off
+    - put the pink lights on
+
+  tv:
+    # Promoted from known_gaps (2026-07-27): the TV is tested before volume
+    - volume up on the tv
+    - tv volume down
+    - turn on the tv
+    - turn the tv off
+    - mute the tv
+    - unmute the tv
+    - tv home
+    - go home on the tv
+    - roku back
+    - switch to hdmi 1
+    - switch to live tv
+    - switch to the playstation
+    # App launching (Roku MCP launch_app)
+    - open netflix
+    - put on youtube on the tv
+    - launch disney plus
+    - switch to hulu
+    - pull up espn
+    - open plex
+    # "apple tv" is the same screen
+    - turn on the apple tv
+    - apple tv volume down
+    # Playback needs the TV named; bare "pause" stays with media
+    - pause the tv
+    - resume the apple tv
+    # Status (2026-10-30). "is the tv on" used to turn it on.
+    - what's on the tv
+    - what's playing on the apple tv
+    - what am I watching
+    - is the tv on
+    - how much is left in this episode
+    # Seeking needs the TV named; bare "rewind" stays with music/podcasts
+    - skip ahead 2 minutes on the tv
+    - rewind the tv 10 seconds
+    - go back 30 seconds on the tv
+    - restart the movie on the tv
+
+  time_date:
+    - what time is it
+    - what's the time
+    - what's today's date
+    - what day is it
+    - what's the date today
+    - tell me the time
+    - what's tomorrow's date
+    - is it Friday
+    - how many days until Christmas
+    - when is Thanksgiving
+    - what day of the week is November 3rd
+    - what time is it in Tokyo
+    - how long until 5 pm
+    - when do the clocks change
+    - is today a holiday
+
+  weather:
+    - what's the weather like this weekend
+    - what's the weather
+    - what is the weather
+    - how hot is it outside
+    - will it rain tomorrow
+    - is it going to rain tomorrow
+    - what's the forecast
+    - what's the weather in Dallas
+    - do I need an umbrella today
+    - do I need a jacket
+    - is it cold outside
+    - any rain this weekend
+    - is it going to get cold tomorrow
+    - when is it going to get cold
+    - when's it gonna get cold tomorrow
+    - whens the next time its going to rain
+    - how hot is it going to be tonight
+    - what's the low tonight
+    - is it going to freeze
+    - will there be a freeze
+    - do I need to cover the plants
+    - when's it going to warm up
+    - how long will it be cold
+    - will it be warmer tomorrow
+    - is it going to be nice tomorrow
+    - should I wear a jacket tomorrow
+    - do the kids need jackets for school tomorrow
+    - should I bring an umbrella tomorrow
+    - is it going to be windy tomorrow
+    - will it be humid tomorrow
+    - how's tomorrow looking
+    - rain tonight?
+    - when's sunset
+    - is it warmer than yesterday
+    - what's the weather this Thursday
+    - check the radar
+    - what does the radar look like
+    - is rain coming our way
+    - is that storm going to hit us
+    - what time is the rain going to start
+    - what time does the rain stop
+    - when will it start raining
+    - when does it stop raining
+    - what time does the rain begin
+    - when will the rain let up
+
+  security:
+    - lock the front door
+    - can you lock the door
+    # Refused by the handler, but it must reach it (never the LLM).
+    - unlock the front door
+    - is the front door locked
+    - did I lock the door
+    - when was the front door locked
+    - when was the door last unlocked
+    - show me the front door
+    - pull up the doorbell camera
+    - show the garage camera
+    - who's at the door
+    - who triggered the garage cam
+    - when did someone ring the doorbell
+    - how's the doorbell battery
+
+  game:
+    # NES games on the display (PinedaView ADR 0051)
+    - let's play tetris
+    - play tetris
+    - load tetris
+    - start a new game of tetris
+    - pause the game
+    - pause tetris
+    - resume the game
+    - unpause tetris
+    - exit the game
+    - quit tetris
+    - i'm done playing
+    - let's play a game
+  pineda:
+    - restart the display
+    - refresh the screen
+    - reboot the pi
+    - restart the airplay pi
+    - change the theme to ocean
+    # Collision: "switch to ..." is also the TV's input phrase.
+    - switch to the ocean theme
+    - switch the display to groovy
+    - surprise me with a random theme
+    - what themes are there
+    - who said this quote
+    - tell me more about this quote
+    - say the spanish phrase
+    - what's the word of the day
+    # Collision: "when" questions otherwise reach time/date.
+    - when was this photo taken
+    - what year is this picture from
+
+  display:
+    - show me the city cam
+    - show me times square
+
+  memory_save:
+    - remember that the cheapest place to buy diapers is Costco
+    - remember that I took my medicine
+    - remember that Alex took his allergy pill
+    - remember I parked in section c
+    - remember that Katherine has a dentist appointment friday
+
+  memory_forget_content:
+    - forget that I took medicine
+    - forget everything about the dentist
+
+  memory_forget_last:
+    - forget the last thing I told you
+    - forget that
+
+  medicine_query:
+    - did I take my medicine
+    - have I taken my meds today
+    - did Alex take his pills
+
+  memory_query:
+    - what did I say I took
+    - what did Alex take today
+    - what did I tell you earlier
+    - what have I told you
+
+  list_add:
+    - add milk to the shopping list
+    - add milk, eggs and bread to the list
+    - put bread on my todo list
+    - add call the vet to my to-do list
+
+  list_query:
+    - what's on my shopping list
+    - what's on the list
+    - read my list
+    - read the todo list
+
+  list_remove:
+    - remove milk from the shopping list
+    - take eggs off the list
+    - delete bread from my todo list
+    - clear the shopping list
+    - empty my list
+
+  timer_cancel:
+    - cancel my timer
+    - cancel the pasta timer
+    - cancel all timers
+    - cancel my 7 am alarm
+    - stop all timers and alarms
+    - cancel the dentist reminder
+    - cancel both timers
+    - cancel the 5 minute timer
+    - cancel the first one
+    # 2026-10 polish: "my" + singular is one; a qualifier names it
+    - cancel my reminder to call mom
+    - turn off the alarm
+
+  alarm_skip:
+    - skip tomorrow's alarm
+    - skip my alarm on friday
+    - skip the next alarm
+    - turn off my alarm for tomorrow
+    # a one-off alarm is cancelled, a repeating one sits that day out
+    - cancel the alarm for tomorrow
+
+  alarm_change:
+    - change my alarm to 7:30
+    - move my gym alarm to 6
+    - push my alarm back 15 minutes
+    - reset my alarm to 7
+
+  timer_pause:
+    - pause the timer
+    - pause the pasta timer
+    - resume the timer
+    - start the timer again
+
+  timer_add:
+    - add 5 minutes to the timer
+    - add two minutes to the pasta timer
+    - add 2 minutes to the 5 minute timer
+    - give it 2 more minutes
+    # 2026-10 polish: bare amounts and taking time off
+    - add five more minutes
+    - add a minute
+    - take 2 minutes off the timer
+    - subtract a minute from the pasta timer
+    - remove 2 minutes from the timer
+
+  timer_reset:
+    - reset the timer
+    - restart my timer
+
+  timer_status:
+    - how much time is left
+    - how much time is left on my timer
+    # Promoted from known_gaps (2026-07-27): _TIMER_STATUS_RE widened
+    - what timers are running
+    - do I have any timers
+    - when's my alarm
+    - how long is left on the pasta timer
+    - what are my reminders
+    - when's my next reminder
+    - how long until my gym alarm
+    - when is my gym alarm
+    - how much time until my 8 am alarm
+    - what timers do I have
+    - when does the pasta timer go off
+    - how much time is left on the 5 minute timer
+    - how long on the second one
+    # 2026-10 polish
+    - what time is my alarm
+    - is my alarm set
+    - what time did I set my alarm for
+    - how much longer
+    - how much time on the pasta
+    - do I have any alarms tomorrow
+
+  snooze:
+    - snooze for 5 minutes
+    # One-word trigger — exempted from the garbage filter (2026-07-27)
+    - snooze
+
+    - snooze 10 more minutes
+    - snooze for half an hour
+  timer_set:
+    # Steal-guard: "...in 8 hours" is a duration, not a store's hours.
+    - wake me up in 8 hours
+    - set a timer for 5 minutes
+    - set a pasta timer for 10 minutes
+    - timer for 2 minutes
+    # Promoted from known_gaps: compound durations now parse
+    - set a timer for an hour and a half
+    - set a timer for two and a half minutes
+    - set a 20 minute timer for banana bread
+    # 2026-10 polish: bare numbers are minutes; no length asks
+    - set a timer for 10
+    - set a timer for an hour and 15 minutes
+    - set a timer for 12 minutes for the pasta
+    - set a timer
+    - start a pasta timer
+    - give me a 5 minute timer
+    - give me 5 minutes
+    - time 5 minutes
+    - can you time 5 minutes
+
+  reminder_set:
+    # research's "compare ... and" must leave a reminder alone
+    - remind me to compare insurance quotes and car prices tomorrow at 9
+    - remind me in 30 seconds
+    - remind me to move the laundry in 40 minutes
+    - remind me to call the dentist at 3 tomorrow
+    - remind me to take out the trash tonight at 8
+    - set a reminder to call mom at 6pm
+    - remind me in 2 hours to check the roast
+    - remind me to water the plants every morning at 9
+    - don't let me forget to take the trash out tonight
+    - remind me to water the garden tomorrow morning
+    # Under-specified (a day, no time) — routes here; the handler asks the time.
+    - remind me to call the dentist tomorrow
+    - remind me to email the landlord on friday
+    # 2026-10 polish
+    - remind me to check the oven in 10
+    - set a reminder for 5 pm to call dad
+    - remind me to stretch every hour
+    - remind me to take my pills at 9 every night
+    # Steal-guards:
+    # No day and no time: she asks "when should I remind you?" (2026-10-15)
+    - remind me to bring an umbrella
+    - remind me to buy milk
+    - remind me to get gas when I leave work
+    #   "wake me up at 7 am"             -> alarm_set
+    #   "remind me ... when I get home"  -> arrival_reminder
+
+  arrival_reminder:
+    - remind me to take out the trash when I get home
+    - when I get home remind me to call mom
+    - remind Katherine to feed the dog when she gets home
+    - tell Alex to check the mail when he gets home
+    - when Jordan gets home remind her to take her pills
+    - tell Alex dinner is in the fridge when he gets home
+    - remind me to take my medicine when I get back
+
+  presence:
+    - who's home
+    - is anybody home
+    - is Alex home
+    - is Alex home yet?
+    - did Katherine get home yet
+    - is the house empty
+    #   "tell me about the bedroom"      -> knowledge
+
+  announce:
+    - announce dinner is ready in the bedroom
+    - tell the bedroom dinner is ready
+    - announce dinner is ready upstairs
+    - announce that dinner is ready
+    - tell everyone we're leaving in 5 minutes
+    - announce in the bedroom that the movie is starting
+    #   "tell me a joke"                 -> llm
+    #   "play music in the bedroom"      -> music
+
+  alarm_set:
+    - wake me up at 7 am
+    - set an alarm for 6 30 am
+    # Promoted from known_gaps: am/pm no longer required
+    - wake me at seven tomorrow
+    - set an alarm for every weekday at 7
+    - every morning at 6:45
+    - wake me up at 5 every monday and wednesday
+    # 2026-10 polish: spoken clocks, noon, repeats without "every"; no time asks
+    - set an alarm for half past six
+    - set an alarm for quarter to seven
+    - set an alarm for noon
+    - set an alarm for midnight
+    - set an alarm for 6 am on weekdays
+    - set an alarm for 6:45 monday through friday
+    - set an alarm
+    - wake me up
+    - set an alarm for tomorrow morning
+    - set a timer at 8 p.m. called Jewelry
+    - set a timer for 8pm
+
+  news:
+    - what's in the news
+    # Promoted from known_gaps (2026-07-27): is_local_news_query narrowed to places
+    - news about ukraine
+    - reuters headlines on the middle east
+    - give me the headlines
+    - al jazeera headlines
+    - reuters headlines
+    - what's the tech news
+    - business news
+
+  calc:
+    - what's 12 times 13
+    - what is 100 divided by 4
+    - what's 15% of 80
+    - what's 25 percent off 40 dollars
+    - what's a 20% tip on a 47 dollar check
+    - half of 250
+    - how many ml in 2 cups
+    - how many cups are in a gallon
+    - 5 miles in km
+    - convert 350 fahrenheit to celsius
+    - 50 dollars in euros
+    - how much is 20 dollars in pesos
+    - convert 100 euros to dollars
+    # Steal-guards: neighbouring skills must keep these.
+    #   "set a timer for 5 minutes"   -> timer_set   (timer block runs first)
+    #   "add 5 minutes to the timer"  -> timer_add
+    #   "is it warmer than yesterday" -> weather      (weather gate runs first)
+
+  commute:
+    # Drive times from home + live traffic (commute.py, transtar.py).
+    - how long to get to Lowe's on Elm
+    - how long to drive to HEB Oak Hill
+    - how long to Mel's Diner
+    - how long does it take to get to mom's house
+    - what's my ETA to the office
+    - how long is the drive to work
+    - how far is Mel's Diner from here
+    - how far away is mom's
+    - how's traffic to work
+    - is there any traffic getting to the airport
+    - how's traffic
+    - how bad is traffic right now
+    - is there traffic on I-10 right now
+    - any wrecks on 610
+    - How long to The POST
+    - What's traffic look like going to Westgate Mall
+    - Is traffic bad heading the The Galleria right now?
+    - what's traffic looking like
+    # Steal-guards: these stay with their skills.
+    #   "how long is left on the pasta timer" -> timer_status (timer block runs first)
+    #   "how long to boil an egg"             -> llm
+    #   "how far is the moon"                 -> search
+
+  sports:
+    # NFL/MLB/NBA/MLS/F1 — answered deterministically by sports.answer()
+    # instead of falling to search (moved out of the search: section below).
+    - who won the astros game last night
+    - when is the next dynamo game
+    - what's the score of the rockets game
+    - did the texans win
+    - what's the astros record
+    - who won the packers game
+    - when do the 49ers play next
+    - who won the last f1 race
+    - when's the next grand prix
+    # Giants/Cardinals are shared by NFL and MLB — a qualifier picks the
+    # league; sports.resolve_team() still claims the ambiguous form (falls
+    # back to a documented default rather than guessing wrong or asking).
+    - who won the football giants game
+    - who won the baseball giants game
+    - who won the giants game
+    # Steal-guards: neighbouring skills must keep these.
+    #   "I met a Texans fan yesterday" -> llm     (no sports verb nearby)
+
+  recipe:
+    - how do you make risotto
+    - how do I make cheesecake
+    - give me a recipe for chicken noodle soup
+    - recipe for tamales
+    - banana bread recipe
+    - let's bake chocolate chip cookies
+    - I want to make chicken enchiladas tonight
+    - how do I cook a steak
+
+  substitution:
+    - what can I use instead of buttermilk
+    - what's a substitute for eggs
+    - I don't have baking powder what can I use
+    # A proposed swap the table knows (recipe_subs.table_swap), search or not.
+    - can I use olive oil instead of butter
+    - can I substitute greek yogurt for sour cream
+
+  knowledge:
+    - who was Frida Kahlo
+    - Who is Bad Bunny?
+    - who were the Beatles
+    - tell me about the Cuban Missile Crisis
+    - tell me about Cesar Chavez
+    - what was Watergate
+    - what was the Battle of Hastings
+    - what is the Magna Carta
+    - what happened at Chernobyl
+    - the history of Mexico
+    - tell me about the 1960 election
+    - who was Frida Kahlo's husband
+    - quién fue Frida Kahlo
+    - háblame de Selena
+
+  search:
+    # A how-to that isn't food stays a search, not a recipe.
+    - how to make a bed
+    - who is the ceo of starbucks
+    - search for the best cast iron skillet
+    # Local news routes to search rather than the RSS cache, by design.
+    - what's happening in chicago
+    - any news in chicago today
+    # Claimed by _SEARCH_FACTUAL_RE. Arguably training data would do, but
+    # searching a settled fact is harmless — pinning it so a regex change
+    # that flips it is at least visible.
+    - who was the first president of mexico
+    # Role and live questions stay on search, not the knowledge overview.
+    - who is Taylor Swift dating
+    - who is playing tonight
+    - what is the capital of France
+
+  llm:
+    - how long to boil an egg
+    # Hot/cold/next/tomorrow that aren't the forecast.
+    - how hot is the oven
+    - how cold is the fridge
+    - when does the cold medicine kick in
+    - will it be nice to see her
+    - when is it going to be ready
+    - what's it like being an AI
+    - how's tomorrow looking for my schedule
+    - how long to bake chicken thighs
+    - how long would it take to walk to the park
+    - tell me a joke
+    - tell me about yourself
+    - tell me about your day
+    - what was that
+    # Near misses for the display route: not the screen's quote/phrase/theme.
+    - give me an inspirational quote
+    - what does the phrase break a leg mean
+    - what's the theme of macbeth
+    # "play" that isn't music
+    - play a game with me
+    - how do you play chess
+    - who played Batman in the first movie
+    # Naming an app without a launch verb isn't a TV command.
+    - I watched netflix last night
+    - is youtube down
+    # Not food: "make" alone doesn't make it a recipe.
+    - how do I make money
+    - why is the sky blue
+    - what's the difference between baking soda and baking powder
+    - tell me a story about a lighthouse
+    # Status questions about lights go to the LLM, not the Govee side-effect.
+    - are the hallway lights on
+    # Mentioning the lights isn't a command — this was Antigua's own reply
+    # heard back by the kitchen mic (2026-09-23), and it switched them all on.
+    - You're not going to the lights. What if I got the door open and the lights on?
+    - I left the hallway lights on all day
+    # Steal-guards for the 2026-10-15 skills: another city's air is search's,
+    # "call it" isn't a phone call, "the air conditioning" isn't air quality's.
+    - what's the air quality in Denver
+    - call it a night
+    - I'm going to call it a day
+    # Sports steal-guard: a team name alone, with no sports verb, isn't sports.
+    - I met a Texans fan yesterday
+    # classify() never consults the LLM search router, so anything only the
+    # router would claim is expected to land here. In the live pipeline these
+    # do reach search, ~0.5s later.
+    - how much does a switch 2 cost
+
+  garbage:
+    - ""
+    - uh
+    - mm
+
+# ── Known gaps ───────────────────────────────────────────────────────────────
+# Real divergences between documented behaviour and actual routing, found when
+# this harness was first run (2026-07-27). Not fixed here — Phase 0 builds the
+# net, it does not swing at what falls into it.
+
+  stopwatch:
+    - start a stopwatch
+    - start the stopwatch
+    - stop the stopwatch
+    - reset the stopwatch
+    - how long has the stopwatch been running
+    - what's the stopwatch at
+
+  spell:
+    - how do you spell necessary
+    - spell conscientious
+    - how do you spell the word rhythm
+    - can you spell broccoli for me
+
+  random:
+    - flip a coin
+    - heads or tails
+    - roll a die
+    - roll two dice
+    - roll a 20 sided die
+    - pick a number between 1 and 10
+
+  help:
+    - help
+    - what can you do
+    - what can I ask you
+    - what are your skills
+    - what else can you do
+
+  capability:
+    - are you able to play music
+    - what can you do with the lights
+    - do you have a calendar
+    - can you control the garage door
+    - can you set alarms
+    - can you play games
+    - how do I get you to show the cameras
+
+  repeat:
+    - repeat that
+    - say that again
+    - what did you say
+    - sorry, can you repeat that
+    - come again
+
+  mute:
+    - mute
+    - unmute
+    - mute it
+
+  volume_set:
+    - set the volume to 3
+    - lower the volume to 3
+    - volume to 40 percent
+    - turn the volume up to 6
+    - volume 5
+
+  sysinfo:
+    - is the internet down
+    - do you have an internet connection right now
+    - are we online
+    - is the wifi working
+    - why is the internet down
+    - what's wrong with the internet
+    - when did the internet go out
+    - how long was the internet down
+    - how's the server doing
+    - system status
+    - is everything running
+    - what's the cpu load
+    - how much disk space is left
+    - what's the gpu temperature
+    - how long has the server been up
+    - what model are you
+    - what language model do you run on
+    - how big is your model
+    - is this running in the cloud
+    - who made qwen
+    - how much power did that use
+    - how much electricity did you use today
+    - what does it cost to run you
+
+  climate:
+    - what's the temperature inside
+    - how warm is it in the house
+    - what's the temperature in the house
+    - is the AC running
+    - is the air conditioning on
+    - what is the thermostat set to
+    - what does the thermostat say
+    - how humid is it inside
+    - is the AC on
+    - is the heat on
+    - what's the AC doing
+    - I'm gonna open the windows
+    - we're opening the windows for a couple hours
+    - I just closed the windows
+    - I'm going to close the windows
+    - the windows are open
+    - turn off windows mode
+    - is windows mode on
+
+  air:
+    - what's the air quality
+    - how's the air quality today
+    - what's the AQI
+    - what's the pollen count
+    - how bad are allergies today
+
+  hours:
+    - what time does HEB close
+    - when does Costco open
+    - is Target open
+    - is Target open right now
+    - what time does Lowe's on Elm close tonight
+    - how late is Home Depot open
+    - what are the hours for Mel's Diner
+    - when does Kroger open tomorrow
+    - what time does Costco open on Sunday
+
+  market:
+    - what's the price of bitcoin
+    - how much is bitcoin
+    - what's ethereum at
+    - how's the stock market
+    - how's the stock market doing today
+    - how's the Dow
+    - how's Apple stock doing
+    - what's Tesla stock at
+    - what did Exxon stock close at
+
+  unsupported:
+    - what's on my calendar today
+    - do I have any meetings tomorrow
+    - read my email
+    - text Sam I'm on my way
+    - call mom
+    - send a message to the group
+    - set the thermostat to 72
+    - turn on the AC
+    - order more paper towels
+    - open the garage door
+    - book a table for two
+
+known_gaps:
+
+  - utterance: what do you remember about katherine
+    expected: memory_query
+    actual: llm
+    note: >
+      "what do you remember about X" is not matched by is_memory_query(),
+      so the memory store is never consulted and the LLM answers from nothing.

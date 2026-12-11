@@ -1,0 +1,123 @@
+# Capability eval: does Antigua know what she can and can't do?
+#
+# Scored by tests/capability_eval.py (a scorecard, not a pass/fail test). Each
+# case has the phrase and exactly one expectation:
+#
+#   can: <capability id>     she can do it; it should reach that skill
+#   cant: <limit id|generic> she can't; she should say so, specifically when a
+#                            LIMITS entry covers it
+#   ask_yes: <capability id> "can you ...?" about something she can do; the
+#                            ideal answer says yes and how to ask (Phase 3)
+#   ask_no: <limit id|generic>  "can you ...?" about something she can't
+#   not_ability: true        sounds like one but isn't ("do you have a
+#                            favorite song"); must not get a capability answer
+#
+# Phrases marked "log" were heard in the kitchen (server.log, Nov 2026).
+# Capability ids are the ones in server/antigua_core/capabilities.py.
+
+cases:
+  # ── she can: phrasings each skill should catch ───────────────────────────
+  - {say: "Start playing music.", can: music}                 # log: said "can't do that yet"
+  - {say: "play some music", can: music}
+  - {say: "put on some jazz", can: music}
+  - {say: "turn the music up", can: music}
+  - {say: "what song is this", can: music}
+  - {say: "what record is playing", can: music}
+  - {say: "Turn on all the Christmas outlets.", can: outlets}  # log: said "can't do that yet"
+  - {say: "turn off the outlets", can: outlets}
+  - {say: "turn on the christmas lights", can: outlets}
+  - {say: "turn on the tree", can: outlets}
+  - {say: "dim the lights", can: lights}
+  - {say: "turn the lights blue", can: lights}
+  - {say: "turn off the TV", can: tv}
+  - {say: "what's on the TV", can: tv}
+  - {say: "show me the front door camera", can: security}
+  - {say: "who's at the door", can: security}
+  - {say: "lock the front door", can: security}
+  - {say: "set a timer for 10 minutes", can: timers}
+  - {say: "start a timer for pasta", can: timers}
+  - {say: "wake me up at 6", can: timers}
+  - {say: "what's on my shopping list", can: lists}
+  - {say: "what's my shopping list", can: lists}
+  - {say: "add eggs to the list", can: lists}
+  - {say: "show me Hexed", can: movies}                       # log: model said it can't show the movie
+  - {say: "what movies are playing", can: movies}
+  - {say: "what's on TV tonight", can: shows}
+  - {say: "show me Prince Harry", can: knowledge}             # log: model said it can't show him
+  - {say: "who is the president of France", can: search}
+  - {say: "show me pictures of puppies", can: display}
+  - {say: "show me the photo clock", can: display}
+  - {say: "go home", can: display}
+  - {say: "show me a chart of bitcoin", can: display}
+  - {say: "play tetris", can: games}
+  - {say: "let's play a game", can: games}
+  - {say: "how's traffic to work", can: commute}
+  - {say: "show me directions to the airport", can: commute}
+  - {say: "what's the temperature inside", can: climate}
+  - {say: "we're opening the windows", can: climate}
+  - {say: "who's home", can: presence}
+  - {say: "tell the bedroom dinner's ready", can: announce}
+  - {say: "how do I make cheesecake", can: recipes}
+  - {say: "remember the wifi password is fish", can: memory}
+  - {say: "send my grocery list to my phone", can: phone}
+  - {say: "how much power have you used today", can: sysinfo}
+  - {say: "research the best time to plant tomatoes", can: research}
+  - {say: "start a stopwatch", can: odds}
+  - {say: "play the news podcast", can: podcast}
+  - {say: "what's the weather in Denver", can: weather}
+
+  # ── she can't: should say so, and say what ───────────────────────────────
+  - {say: "Can you order pizza?", cant: buying}               # log: generic "can't do that yet"
+  - {say: "order more paper towels", cant: buying}
+  - {say: "text my sister I'm running late", cant: messages}
+  - {say: "call mom", cant: messages}
+  - {say: "what's on my calendar today", cant: calendar}
+  - {say: "read my email", cant: email}
+  - {say: "set the thermostat to 70", cant: thermostat}
+  - {say: "turn the AC down", cant: thermostat}
+  - {say: "open the garage door", cant: garage}
+  - {say: "close the garage", cant: garage}
+  - {say: "Record a voice memo.", cant: memo}                 # log: generic "can't do that yet"
+  - {say: "book a table for two", cant: generic}
+  - {say: "start the dishwasher", cant: generic}
+  - {say: "start the robot vacuum", cant: generic}
+  - {say: "track my package", cant: packages}
+
+  # ── polite commands: "can you X" with something to do is a request ─────
+  - {say: "can you play music", can: music}
+  - {say: "can you turn on the christmas lights", can: outlets}
+  - {say: "can you show me pictures of the beach", can: display}
+  - {say: "can you show me the front door camera", can: security}
+  - {say: "could you start playing some music", can: music}
+
+  # ── questions about what she can do ──────────────────────────────────────
+  - {say: "are you able to play music", ask_yes: music}
+  - {say: "what can you do with the lights", ask_yes: lights}
+  - {say: "do you control the christmas lights", ask_yes: outlets}
+  - {say: "can you show me pictures", ask_yes: display}
+  - {say: "can you set alarms", ask_yes: timers}
+  - {say: "are you able to check the weather in other cities", ask_yes: weather}
+  - {say: "can you play games", ask_yes: games}
+  - {say: "how do I get you to show the cameras", ask_yes: security}
+  - {say: "can you send things to my phone", ask_yes: phone}
+  - {say: "do you know how to find showtimes", ask_yes: movies}
+  - {say: "what can you do with recipes", ask_yes: recipes}
+  - {say: "can you control the garage door", ask_no: garage}
+  - {say: "can you read my email", ask_no: email}
+  - {say: "can you change the thermostat", ask_no: thermostat}
+  - {say: "can you make phone calls", ask_no: messages}
+  - {say: "do you have a calendar", ask_no: calendar}
+  - {say: "can you record a voice memo", ask_no: memo}
+  - {say: "are you able to track packages", ask_no: packages}
+  - {say: "can you order groceries", ask_no: buying}
+
+  # ── not about her abilities: must stay with the skills or the model ──────
+  - {say: "do you have a favorite song", not_ability: true}
+  - {say: "can you tell me who the president of France is", not_ability: true}
+  - {say: "what can you do with leftover rice", not_ability: true}
+  - {say: "can you tell me a joke", not_ability: true}
+  - {say: "can you tell me the history of people using cilantro in cooking", not_ability: true}
+  - {say: "can you look up the history of the taco", not_ability: true}
+  - {say: "do you have any plans for the weekend", not_ability: true}
+  - {say: "can you believe the score last night", not_ability: true}
+  - {say: "what can you do about a leaky faucet", not_ability: true}

@@ -1,0 +1,243 @@
+# Places with Spanish names, spelled the Spanish way (accents restored).
+# One per line; matched without regard to accents or case of "de/del/la".
+# US cities and towns of Spanish origin (largest first, roughly)
+Los Ángeles
+San Antonio
+San Diego
+San José
+El Paso
+Albuquerque
+Fresno
+Sacramento
+Mesa
+Las Vegas
+Laredo
+Santa Ana
+Chula Vista
+San Francisco
+Modesto
+Amarillo
+Santa Clara
+Pomona
+Escondido
+Salinas
+Santa Rosa
+Santa Clarita
+Rancho Cucamonga
+El Monte
+Las Cruces
+Pueblo
+Merced
+Santa María
+San Mateo
+El Cajón
+San Bernardino
+Santa Bárbara
+Santa Fe
+San Marcos
+Palo Alto
+San Leandro
+Los Alamos
+Los Gatos
+La Jolla
+San Rafael
+San Luis Obispo
+Santa Cruz
+Santa Mónica
+Alameda
+Atascadero
+Arroyo Grande
+Paso Robles
+Camarillo
+Ventura
+San Buenaventura
+San Clemente
+San Juan Capistrano
+San Fernando
+San Gabriel
+San Dimas
+San Jacinto
+Montecito
+Rancho Palos Verdes
+Palos Verdes
+La Mesa
+La Habra
+La Puente
+La Quinta
+La Verne
+Los Banos
+Los Altos
+Manteca
+Madera
+Marina del Rey
+Monterey
+Novato
+Pacifica
+Sausalito
+Tiburón
+Yerba Buena
+El Segundo
+El Centro
+San Benito
+Del Río
+San Ángelo
+San Marcos
+Socorro
+Alamogordo
+Española
+Las Vegas
+Ratón
+Trinidad
+Durango
+Alamosa
+Cortez
+Salida
+Buena Vista
+Nogales
+Tucson
+Casa Grande
+San Luis
+Sierra Vista
+Boca Ratón
+San Agustín
+Punta Gorda
+Valparaíso
+Toledo
+Puerto Rico
+San Juan
+Ponce
+Mayagüez
+Bayamón
+Caguas
+# Latin America
+Antigua
+Antigua Guatemala
+Guatemala
+Quetzaltenango
+Tegucigalpa
+San Pedro Sula
+San Salvador
+Managua
+León
+Granada
+San José
+Panamá
+Ciudad de Panamá
+Ciudad de México
+Guadalajara
+Monterrey
+Puebla
+Tijuana
+Ciudad Juárez
+Juárez
+León
+Zapopan
+Mérida
+Cancún
+Playa del Carmen
+Tulum
+Oaxaca
+Chihuahua
+Hermosillo
+Culiacán
+Mazatlán
+Acapulco
+Puerto Vallarta
+Cabo San Lucas
+San Miguel de Allende
+Guanajuato
+Querétaro
+Morelia
+Toluca
+Veracruz
+Saltillo
+Torreón
+Durango
+Aguascalientes
+San Luis Potosí
+Zacatecas
+Monclova
+Nuevo Laredo
+Reynosa
+Matamoros
+Ensenada
+Mexicali
+La Paz
+Chiapas
+Tabasco
+Yucatán
+Sonora
+Sinaloa
+Jalisco
+Michoacán
+Nuevo León
+Coahuila
+Tamaulipas
+Zacatecas
+La Habana
+Habana
+Havana
+Santiago de Cuba
+Varadero
+Santo Domingo
+Santiago de los Caballeros
+Punta Cana
+Bogotá
+Medellín
+Cali
+Barranquilla
+Cartagena
+Caracas
+Maracaibo
+Valencia
+Quito
+Guayaquil
+Cuenca
+Lima
+Cusco
+Arequipa
+Trujillo
+La Paz
+Santa Cruz de la Sierra
+Sucre
+Cochabamba
+Santiago
+Valparaíso
+Viña del Mar
+Concepción
+Buenos Aires
+Córdoba
+Rosario
+Mendoza
+Mar del Plata
+Bariloche
+Ushuaia
+Montevideo
+Punta del Este
+Asunción
+# Spain
+Madrid
+Barcelona
+Sevilla
+Valencia
+Málaga
+Granada
+Bilbao
+Toledo
+Salamanca
+Zaragoza
+Alicante
+Murcia
+Palma
+Ibiza
+Marbella
+Cádiz
+Pamplona
+San Sebastián
+Santander
+Burgos
+Segovia
+Ávila
+Mallorca
+Tenerife
+Canarias

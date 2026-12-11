@@ -1,0 +1,62 @@
+# Tool config only — Antigua isn't an installable package. Dependencies live in
+# server/requirements.txt, server/requirements-tts.txt, requirements-satellite.txt
+# and kitchen-mic/bridge/requirements.txt.
+
+[tool.ruff]
+target-version = "py311"   # oldest interpreter in use (the satellite Pi)
+extend-exclude = ["venv", "venv-*"]
+
+[tool.ruff.lint]
+# Bug-catching rules only. ruff's newer defaults add ~300 style findings.
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = ["B905"]          # zip(strict=) — noise for this codebase
+
+[tool.ruff.lint.per-file-ignores]
+# Lambda stubs are fine in tests. Each test is a standalone script that sets
+# up sys.path and an isolated data dir before importing antigua_core (E402).
+"tests/*" = ["E731", "E402"]
+
+[tool.pytest.ini_options]
+# Each tests/test_*.py is a standalone script (python3 tests/test_x.py);
+# tests/conftest.py runs each one in its own subprocess, so pytest must not
+# also import them as modules.
+testpaths = ["tests"]
+python_files = ["__suites_run_via_conftest__"]
+# anyio's auto-loaded plugin (pulled in by httpx/mcp) imports a name pytest 9.2
+# deprecated; no suite uses it, and the warning was the run's only one.
+addopts = "-p no:anyio"
+
+[tool.mypy]
+# Strictly typed modules: new or rewritten ones join the list, none leaves it.
+# CI runs `mypy` from the repository root (with types-requests).
+python_version = "3.11"
+strict = true
+follow_imports = "silent"
+ignore_missing_imports = true
+mypy_path = "server"
+explicit_package_bases = true
+files = [
+    "server/antigua_core/answer.py",
+    "server/antigua_core/audio_jingle.py",
+    "server/antigua_core/chat_prompt.py",
+    "server/antigua_core/chat_stream.py",
+    "server/antigua_core/conversation_state.py",
+    "server/antigua_core/http_base.py",
+    "server/antigua_core/mqtt_routes.py",
+    "server/antigua_core/net.py",
+    "server/antigua_core/ollama_tasks.py",
+    "server/antigua_core/phone_http.py",
+    "server/antigua_core/pipeline.py",
+    "server/antigua_core/server_common.py",
+    "server/antigua_core/services.py",
+    "server/antigua_core/skills/lists.py",
+    "server/antigua_core/skills/outlets.py",
+    "server/antigua_core/spoken.py",
+    "server/antigua_core/sqlite_util.py",
+    "server/antigua_core/standby.py",
+    "server/antigua_core/stt.py",
+    "server/antigua_core/tts_client.py",
+    "server/antigua_core/turn.py",
+    "server/antigua_core/turn_timing.py",
+    "server/antigua_core/unprompted.py",
+]

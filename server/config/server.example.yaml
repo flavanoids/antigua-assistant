@@ -1,0 +1,567 @@
+mqtt:
+  broker: localhost   # Mosquitto; whole-house setups use the satellite's over WireGuard: 10.77.0.2 (network/README.md)
+  port: 1883
+  # now_playing_prefix: shairport   # shairport-sync's mqtt.topic: the display's Now Playing feed
+# health:
+#   satellite_ssh: satellite   # ssh target health_alerts.py checks antigua-satellite on
+whisper:
+  language: en
+  device: 0
+  # faster-whisper model actually used. small.en over base (2026-09-25): on
+  # 16 kitchen clips it got every "pause" and "play Bad Bunny" base garbled
+  # ("Come on, let's go", "It's like bad money"), for ~0.66s vs ~0.4s.
+  fw_model: small.en            # CPU fallback + hotword re-hearing
+  # Primary STT: whisper.cpp large-v3-turbo on the GPU (Vulkan),
+  # antigua-whisper.service. ~0.30s vs small.en's ~0.68s, and it gets
+  # "Pause"/"Play Bad Bunny" over music that small.en garbles.
+  gpu_url: http://127.0.0.1:8178/inference
+  # Spanish: the GPU server auto-detects, and
+  # Antigua answers in Spanish only on clear evidence. Tested: "Pause" over
+  # music scored en 0.72; spoken Spanish sentences scored es 0.90-1.00.
+  # Language detection costs a second Whisper pass (~0.3s) on every turn.
+  # false = always English (a reply_language preference still answers in
+  # Spanish); true = detect Spanish speech as described above.
+  detect_language: true
+  spanish_min_prob: 0.85
+  spanish_min_words: 3
+  beam_size: 1                 # greedy: same transcripts as beam 5 here, faster
+  # Second opinion (~2.2s) only for a short transcript that matches no skill
+  # while music plays: small.en heard "Pause" as "Follow us"; medium.en got
+  # all 4 such clips. "" disables.
+  fw_model_careful: medium.en
+  # medium.en holds ~1.9 GB, so it's loaded while music plays and unloaded
+  # this many seconds after the music stops; 0 keeps it loaded all the time.
+  careful_idle_s: 600
+  prompt: ""  # no name bias — it turned mic echo/noise into a name and
+             # the LLM read that as being addressed, causing a self-reply loop
+ollama:
+  host: http://localhost:11434
+  model: qwen3.5:4b            # any small instruct model Ollama serves
+  system_prompt_file: server/config/system_prompt.txt
+  max_tokens: 65
+  temperature: 0.4
+  # read_timeout_seconds: 12  # wait for the first words; CPU-only boxes need ~60
+  # deadline_seconds: 40      # whole reply
+  num_ctx: 8192               # the ollama.service default is 131072, which
+                               # spills 22% of the model to CPU (35 vs 65 tok/s)
+  keep_alive: -1
+  interaction_keep_alive: -1  # never unload — speed matters more than the
+                               # idle VRAM cost; a warmup unit also loads it
+                               # at boot / ollama restart before any request
+fallback:              # the backup box's own model (antigua_fallback_server.py)
+  model: antigua-fallback-llm  # a pinned copy: server/scripts/use_model.sh --fallback <model>
+  num_ctx: 8192
+  # primary_host: 10.77.0.1     # the primary the backup watches (wg0 address)
+  # witnesses: ["10.77.0.2:1883"]  # host:port; one must answer before a takeover (default: mqtt broker; [] = off)
+  # gpu_pm_path: /sys/bus/pci/devices/0000:01:00.0/power/control  # backup GPU runtime PM, held "on" while active
+tts:
+  # Speak a first LLM sentence longer than this in two parts, split at a comma:
+  # audio starts ~0.5-0.9s sooner, at the cost of a seam. 0 = off.
+  split_first_over_chars: 0
+  output_dir: audio_out       # relative to the repo root
+  remote_url: http://127.0.0.1:5500/tts       # antigua-tts.service on this box
+  fallback_url: ""   # a backup TTS box, e.g. http://10.77.0.3:5500/tts over the mesh ("" = none)
+  speed: 0.9            # Kokoro delivery rate (voice blend lives in kokoro_tts_server_flask.py)
+server:
+  host: 0.0.0.0
+  port: 9393
+  audio_ttl_seconds: 300
+persona:
+  sass: 2          # 0 warm, 1 dry, 2 sassy, 3 sharp — edge in casual chat and jokes
+display:
+  enabled: false   # PinedaView MQTT integration — off by default
+# Inside the house (antigua_core/climate.py): the AC controller's read-only
+# data server (Honeywell_SmartAC ac-data-server). Remove to turn it off.
+climate:
+  url: http://127.0.0.1:8321
+  # Windows-open mode by voice ("I'm gonna open the windows"): runs the AC
+  # controller's windows.py on this host. Leave out where the controller isn't local.
+  # windows_script: /path/to/ac-controller/scripts/windows.py
+
+energy:                 # "how much power did that use?" — measured live (antigua_core/energy.py)
+  price_per_kwh: 0.12    # dollars
+  wall_factor: 1.18      # CPU+GPU readings -> wall socket (memory, drives, fans, PSU loss); estimate
+
+sysinfo:                # "is everything running?" also checks these boxes answer (antigua_core/sysinfo.py)
+  peers: []
+  #  - {name: Home Assistant, host: 192.168.1.10, port: 8123}
+  #  - {name: the kitchen speaker Pi, host: 192.168.1.20, port: 1883}
+
+# Weekday "good morning" (antigua_core/morning.py): the first trip out the
+# back door in `window` (letting the dogs out), then the trip back in; she
+# speaks delay_seconds after the door shuts. Needs security: (the HA link).
+morning:
+  door: binary_sensor.back_door_sensor_open
+  name: Sam
+  window: "05:00-09:00"
+  delay_seconds: 12
+  back_within_minutes: 20
+
+security:              # Eufy cameras + front door lock via Home Assistant (antigua_core/security.py)
+  ha_url: http://homeassistant.local:8123
+  token_file: /etc/antigua/ha.env      # HA_TOKEN=..., root-only
+  go2rtc: http://127.0.0.1:1984        # where HA pushes the livestreams (/opt/go2rtc)
+  live_seconds: 60                     # "show me the front door" stays up this long
+  snapshots_dir: /var/lib/antigua-cams # photos for the display's traffic-cam card
+  low_battery: 20
+  eufy_addon: 402f1039_eufy_security_ws  # restarted when a camera finishes charging (fresh battery %)
+  # With a non-admin HA user (recommended), press an input_button instead; an
+  # HA automation restarts the add-on (ANTIGUA_SKILLS/security/README.md).
+  # eufy_restart_button: input_button.antigua_restart_eufy_bridge
+  motion_cooldown_seconds: 60          # minimum time between spoken motion announcements
+  motion_hours: "07:00-23:00"          # hours when motion is announced unprompted
+  # vary_announcement: true           # unknown visitor: a different phrase each time (pets learn a fixed one)
+  # spanish_share: 0.35                # that share of them in Spanish, spoken by the es voice (door cameras only)
+  # A door that's in and out: the first visit speaks, the next within the
+  # window chimes (static_audio/door_chime.wav); more than repeat_limit in
+  # the window chimes until the door's been quiet repeat_cooldown_minutes.
+  # repeat_window_minutes: 5
+  # repeat_limit: 2
+  # repeat_cooldown_minutes: 20
+  cameras:
+    front_door:
+      entity: camera.doorbell
+      title: Front door
+      stream: <doorbell serial>
+      battery: sensor.doorbell_battery_percentage
+      motion: binary_sensor.doorbell_motion_detected
+      person: binary_sensor.doorbell_person_detected
+      ring: binary_sensor.doorbell_ringing
+      charging: sensor.doorbell_charging_status
+      snapshot_minutes: 30             # battery camera: wake it rarely
+      announce_motion: true            # speak unprompted when a person is detected
+      announce_on: [person]            # add motion to also speak on plain motion (wind, cars set it off)
+      # person_name: sensor.doorbell_person_name  # optional HA entity for recognized face/identity (Eufy/Frigate)
+      # motion_announcement: "Somebody is at the front door."  # optional custom fallback phrase when identity unknown
+      # show_on_motion: 30               # live video full screen 30 s on motion (motion_hours only)
+      # pip_camera: garage               # Picture-in-Picture secondary camera
+    garage:
+      entity: camera.garage
+      title: Garage
+      stream: <garage cam serial>
+      battery: sensor.garage_battery_percentage
+      motion: binary_sensor.garage_motion_detected
+      person: binary_sensor.garage_person_detected
+      snapshot_minutes: 10             # solar-charged
+  lock:
+    entity: lock.front_door
+    status: sensor.front_door_lock_status
+    battery: sensor.front_door_battery_percentage
+pineda:                # PinedaView — the kiosk screen (ANTIGUA_SKILLS/pineda_display)
+  # url: http://127.0.0.1:8090   # unset = no display skill
+  # standby_url: http://10.77.0.3:8090   # a standby pineda-web over wg0: alarms are mirrored there too
+  profile: default     # the kiosk's profile; its theme is the one on screen
+  # device: <id>       # the kiosk's device id for "this photo"; unset = latest screen to report
+  reboot_delay_seconds: 10   # the kiosk plays the "rebooting" reply before it goes down
+  # kiosk_name: the display  # what replies call it: "Reboot the display?"
+# Extra environment for the server, e.g. pin Vulkan to one GPU on a two-GPU box:
+# env:
+#   VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/radeon_icd.json
+assistant:
+  wake_words:
+    - alexa
+  display_commands:
+    - keywords: [times square, city cam]
+      url: https://www.youtube.com/live/EXAMPLE
+      label: Times Square
+      duration: 30
+household:                             # who memories are kept for
+  - name: Alex
+  - name: Katherine
+    nicknames: [kat]                   # also accepted as this person
+  - name: Sean
+    say_as: Shawn                      # how Kokoro should say it
+    devices: []                        # phone MACs for presence: ["aa:bb:cc:dd:ee:ff"]
+  - name: Jordan
+  - name: Riley
+# Who's home: each household member's phones, by MAC, under `devices:` above
+# (iPhone: Settings > Wi-Fi > (i) next to this network > Private Wi-Fi Address,
+# with "Rotate Wi-Fi Address" off). antigua_core/presence.py ARP-scans for them;
+# "who's home?" and "remind me to X when I get home" use it.
+presence:
+  interface: eno1                  # the LAN interface to scan on
+  scan_seconds: 30
+  away_after_minutes: 15           # unseen this long = left (a phone can miss scans)
+  arrival_delay_seconds: 60        # a phone joins the Wi-Fi in the driveway
+# Ask Antigua: the iOS Shortcut's own LAN port (antigua_core/phone_http.py,
+# docs/ios_shortcut.md). Answers only LAN/wg0 addresses that send the key.
+phone:
+  port: 9395
+  # HTTPS: a local proxy (Caddy) serves this name with a real certificate and
+  # forwards to 127.0.0.1:9395; recording links use it too. Then bind loopback
+  # so the key never travels in clear. Unset = plain http on the LAN address.
+  # public_url: https://ask.example.net:9443
+  # host: 127.0.0.1
+  key_file: /etc/antigua/phone.key   # one line, 16+ characters; absent = off
+# Announcements on other rooms' speakers ("tell the bedroom dinner's ready"),
+# through Music Assistant. kitchen = the satellite.
+announce:
+  rooms:                           # spoken room -> Music Assistant player
+    bedroom: Bedroom
+    upstairs: Bedroom
+    kitchen: kitchen
+  default: [bedroom]               # "announce X" with no room, said in the kitchen
+  everywhere: [kitchen, bedroom]   # "tell everyone ..."; also a phone's default
+  volume: 45                       # the speaker's level for it; music comes back after
+  chime: true
+memory:
+  ttl_days: 14                         # entries older than this are auto-deleted
+  storage_path: data/memories.json     # relative to the repo root
+  # Household memory (data/household_memory.yaml): "local" asks the Ollama
+  # model (one word) to sort a "remember ..." the rules can't place; "rules"
+  # never asks, and anything unplaced goes to the notepad.
+  classifier: local
+weather:
+  location: "10001"          # legacy wttr.in key (LLM-prompt fallback only)
+  ttl_seconds: 900           # forecast cache: 15 min
+  nws_lat: 40.713            # home lat — used for NWS alerts endpoint
+  nws_lon: -74.006           # home lon
+  alerts_ttl_seconds: 600    # NWS alert cache: 10 min
+  # Open-Meteo home point for the deterministic weather skill (defaults to the
+  # nws_lat/nws_lon above if unset).
+  home_lat: 40.713
+  home_lon: -74.006
+  home_tz: "America/New_York"
+  timeout_seconds: 4         # fail fast rather than stall TTS
+  severe_alerts: true        # speak new Severe/Extreme NWS alerts unprompted
+  rain_alerts: true          # say rain is coming / has started, from radar
+  rain_alert_hours: "07:00-22:00"
+  rain_alert_lead_minutes: 30
+  prewarm_cities: []         # e.g. ["Denver", "Portland, Maine"] — kept warm on boot
+  phrasing:
+    rain_likely_pct: 50      # >= this reads as "yes / likely"
+    rain_slight_pct: 20      # >= this reads as "maybe / slight chance"
+    jacket_below_f: 58       # feels-like below this suggests a jacket
+    notable_wind_mph: 20     # only mention wind unprompted above this
+# MCP servers, run as persistent stdio subprocesses by antigua_core.mcp_client.
+# The primary and the backup box run their own copies from server/mcp/venv (built
+# by server/mcp/setup.sh; deploy_fallback.sh does the backup box). Relative paths are
+# from the repo root. Secrets (GOVEE_API_KEY) go in env_file, which is
+# gitignored and machine-local — deploy_fallback.sh copies it to the backup box.
+mcp:
+  env_file: server/config/mcp.env
+  servers:
+    roku:
+      command: [server/mcp/venv/bin/mcp-remote-control]
+      env:
+        HOST_IP: "192.168.1.50"     # your Roku TV — find it with nmap -p 8060
+      timeout: 8                    # a TV in standby holds keypresses ~5s
+    appletv:
+      # Own venv: mcp-pyatv needs Python <=3.13 (asyncio breakage on 3.14).
+      command: [server/mcp/venv-atv/bin/mcp-pyatv]
+      env:
+        # Pairing credentials (gitignored, chmod 600). Pair once, with the
+        # TV on, per protocol:
+        #   server/mcp/venv-atv/bin/atvremote --id <APPLE_TV_ID> \
+        #     --protocol companion --storage-filename server/config/pyatv.conf pair
+        # then again with --protocol airplay.
+        MCP_PYATV_STORAGE_PATH: server/config/pyatv.conf
+      timeout: 10                   # pyatv retries an unreachable/unpaired device for ~18s; don't wait that long
+    govee:
+      command: [server/mcp/venv/bin/govee-mcp]
+      env:
+        GOVEE_PREFER_LAN: "true"    # LAN (UDP, ~0.3s) where the device allows it, else cloud
+        GOVEE_CACHE_PATH: data/govee-mcp/devices.json
+        GOVEE_GROUPS_PATH: data/govee-mcp/groups.json
+      timeout: 20                   # cloud calls + the one-time discovery on first use
+
+# One TV, two MCP servers. The Apple TV ("Living Room") drives the TV over HDMI-CEC; the Roku server is only for
+# inputs, which the Apple TV can't switch. Each function lists providers in
+# order: add "roku" after "appletv" to fall back when the Apple TV is
+# unpaired/unreachable.
+living_room_tv:
+  appletv_device: "Living Room"
+  failure_cooldown_seconds: 120   # after a failure, go straight to the next provider for this long
+  providers:
+    power: [appletv]
+    volume: [appletv]
+    mute: [appletv]
+    apps: [appletv]
+    navigation: [appletv]
+    playback: [appletv]
+    inputs: [roku]
+  # Spoken input names → Roku ECP input key. HDMI N, "live tv" and "AV" work
+  # without an entry. First label per key is what Antigua says back.
+  inputs:
+    playstation 5: InputHDMI1
+    playstation: InputHDMI1
+    ps5: InputHDMI1
+    jbl bar 500: InputHDMI4
+    jbl: InputHDMI4
+
+# Music: Apple Music via Music Assistant (server/music/docker-compose.yml on
+# the primary). MUSIC_ASSISTANT_TOKEN (a long-lived MA token) goes in the mcp
+# env_file. With a backup box, use the primary's wg0 address instead
+# (http://10.77.0.1:8095, network/README.md) so the backup reaches it too and
+# the bearer token stays off the LAN.
+music:
+  enabled: true
+  url: http://127.0.0.1:8095
+  timeout_seconds: 10
+  # Search the MA library too: items already in your Apple Music library come
+  # back as library items and are missing from the apple_music results.
+  providers: [library, apple_music]
+  default_player: Kitchen Speaker       # the kitchen AirPlay speaker (pinned to RAOP in MA)
+  default_volume: 65              # % a speaker starts at when music begins from idle
+  track_radio: true               # after a single song, keep going with similar ones
+  lyrics_search: true             # "play the song that goes …" via SearXNG
+  store_country: US               # iTunes store whose popularity order ranks songs
+  llm_fallback: true              # the LLM restates requests no pattern knows (~0.6s, only when music-ish)
+  # Players "play X everywhere" groups (default: every player in speakers)
+  # everywhere: [Kitchen Speaker, Soundbar, Bedroom (2)]
+  # Ducking: from the wake word until the conversation ends (reply played and
+  # follow-up window closed). 25% left commands unintelligible to Whisper.
+  duck_ratio: 0.1
+  # The satellite ducks its AirPlay stream itself on antigua/listening
+  # (PulseAudio, ~50ms); via Music Assistant it took ~1.5s. List players here
+  # only for speakers that can't duck locally.
+  duck_players: []
+  duck_timeout_seconds: 60        # safety net if the bridge's "idle" message is lost
+  # Spoken speaker name → Music Assistant player name ("play X on the soundbar").
+  # Non-Apple receivers (shairport-sync, Soundbar) are pinned to RAOP (AirPlay 1)
+  # in Music Assistant settings to avoid 8s AirPlay 2 PTP clock probe timeouts.
+  speakers:
+    kitchen: Kitchen Speaker
+    kitchen speaker: Kitchen Speaker
+    living room: Living Room
+    living room tv: Living Room
+    apple tv: Living Room
+    tv: Living Room
+    soundbar: Soundbar
+    sound bar: Soundbar
+    jbl: Soundbar
+    bedroom: Bedroom (2)
+    homepod: Bedroom (2)
+  # How Antigua names each player in replies ("Playing Halo on the soundbar")
+  labels:
+    Living Room: the living room TV
+    Soundbar: the soundbar
+    Bedroom (2): the bedroom HomePod
+
+# Podcasts: "play Apple News Today" / "play Up First" plays that day's episode
+# on the music speakers (antigua_core/podcast.py). A show is an RSS `feed`, or
+# an Apple-exclusive `apple_id` (no feed; read from its Apple Podcasts page).
+# `days` are its news days: before today's is out it plays the latest; on
+# other days it offers the latest ("Want me to play Friday's?").
+# `url_pattern` / `max_minutes` drop extras (interviews, trailers, long-form).
+# Ambient sounds ("make rain sounds"), antigua_core/ambient.py. Built-in
+# catalogue: rain, heavy rain, rain on a tin roof, thunderstorm, forest,
+# fireplace, beach, ocean, night, city, coffee shop, creek, waterfall, wind,
+# fan, airplane, train, rain on a tent, fireplace with rain, library, jungle
+# night, calming music for dogs, white/pink/brown noise. Build the loop files with
+# server/scripts/fetch_ambient_sounds.py. Everything here is optional.
+ambient:
+  enabled: true
+  # dir: /home/antigua/data/ambient
+  # sounds:
+  #   rain: {video: YXpfwpYNy4o}                  # pin a recording, then --only rain --force
+  #   dishwasher: {title: Dishwasher, names: [dishwasher], search: dishwasher sound 10 hours}
+
+podcasts:
+  apple_news_today:
+    title: Apple News Today
+    names: [apple news today, apple news]
+    apple_id: "1473872585"
+    url_pattern: '/ANT-\d{8}(?:v\d+)?\.mp3$'
+    days: [mon, tue, wed, thu, fri]
+  up_first:
+    title: Up First
+    names: [up first, npr up first, "npr's up first", up first from npr]
+    feed: https://feeds.npr.org/510318/podcast.xml
+    max_minutes: 20                 # skips the Sunday Story and bonus interviews
+    days: [mon, tue, wed, thu, fri, sat]
+
+govee:
+  mcp_server: govee
+  concurrency: 6             # parallel device commands for group phrases
+  # Alias (from parse_govee_request) → Govee device ID. The server addresses
+  # by ID, so the app's duplicate/misspelled chandelier names don't matter.
+  devices:
+    tv-bar: "AA:BB:CC:DD:EE:FF:00:01"         # model, e.g. H6054 — IDs from the Govee app / list_devices
+    hallway-1: "AA:BB:CC:DD:EE:FF:00:02"
+    hallway-2: "AA:BB:CC:DD:EE:FF:00:03"
+  # Run a scene on these lights while a timer/alarm/reminder rings on the
+  # satellite (spoken announcement + ~5s bell), then restore each light's
+  # power, color/white and brightness. Scenes animate on the device, so it's
+  # ~4 cloud calls per fire — pulsing brightness from the server got the
+  # cloud-only TV bar rate-limited (429). Scene names: list_scenes per device.
+  alarm_flash:
+    enabled: true
+    devices: [tv-bar]
+    seconds: 8
+    scenes:                  # per kind; timer is the default
+      alarm: Sweet           # soft pink/white; Siren read as police lights
+      timer: Sweet
+      reminder: Sweet
+
+calc:
+  # Arithmetic / unit / temperature conversion is always on and offline.
+  # Only currency conversion touches the network (ECB rates via Frankfurter).
+  currency:
+    enabled: true
+    ttl_seconds: 21600       # ECB publishes rates once per business day
+    base: USD                # table kept warm on boot; other bases fetched on demand
+    timeout_seconds: 4
+
+shows:
+  # TV shows from TVmaze (free, no key): "when's the next episode of X",
+  # "is X renewed", "follow X". Followed-show news joins the morning greeting.
+  enabled: true
+  ttl_seconds: 21600
+  timeout_seconds: 5
+  check_hours: 6
+
+movies:
+  # Movies (the movies and TV design notes). Keys go in env_file
+  # (default /etc/antigua/media.env): TMDB_READ_TOKEN, OMDB_API_KEY,
+  # API_CINEMA_KEY. Without TMDB the skill is off.
+  # env_file: /etc/antigua/media.env
+  # Radius is measured from weather.home_lat/home_lon.
+  radius_mi: 10
+  preferred_theaters: []       # e.g. ["Cinemark Example 16"]; first is the default
+  formats:                     # which showings to mention, and the one to price
+    prefer: [XD, 2D]
+    skip: []                   # e.g. [3D]
+  prices: {}                   # typical, hand-entered; spoken as "typically"
+  #   "Cinemark Example 16":
+  #     adult: 14.50
+  #     child: 11.50
+  #     senior: 11.50
+  #     matinee: 9.50            # before matinee_before (default "16:00")
+  #     tuesday: 6.50            # an all-day discount price on Tuesdays
+  #     estimated: true          # say "about"
+  #     premium: {XD: 3.50, "3D": 3.00}   # added to the base price
+
+sports:
+  enabled: true
+  live_ttl_seconds: 60       # scoreboard cache (today's/live games) — moves fast
+  team_ttl_seconds: 300      # team record/schedule cache
+  f1_ttl_seconds: 300        # F1 scoreboard cache
+  timeout_seconds: 4
+
+commute:
+  # Drive times from home: "how long to get to Lowe's on Elm", "how far is
+  # Mom's house", "how's traffic to work". Home and favorites live in
+  # places_file (git-ignored, chmod 600; template: places.example.yaml).
+  # Routes come from TomTom when TOMTOM_API_KEY is in the mcp env_file (free
+  # developer key, live traffic), else OSRM (no traffic of its own). Houston
+  # TranStar adds live speeds vs normal + incidents (Houston area only).
+  enabled: true
+  places_file: server/config/places.yaml
+  transtar: true
+  search_radius_km: 35       # stores farther than this aren't "near you"
+  unusual_min_minutes: 5     # "slower than usual" needs at least this much...
+  unusual_pct: 20            # ...and this share of the usual time
+  timeout_seconds: 5
+  # photon_url: https://photon.komoot.io          # place search (OpenStreetMap)
+  # osrm_url: https://router.project-osrm.org     # or your own OSRM
+  # Phone route-map basemap ({z}/{x}/{y} placeholders; "" = plain). Default: USGS
+  # National Map (public domain, US only, no key). tile.openstreetmap.org bars apps.
+  # map_tiles: https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}
+  # map_attribution: "USGS The National Map"
+  # road_aliases:            # spoken road -> OpenStreetMap name, for "the one by the beltway"
+  #   the beltway: sam houston
+
+localsend:
+  # Send directions (route card + map), recipes and lists to a phone with the
+  # open-source LocalSend app. Turn on Quick Save on the phone to skip the
+  # Accept tap. The iOS app only receives while it's open.
+  enabled: true
+  target_alias: ""            # the phone's name in LocalSend (found by multicast), or
+  target_ip: ""               # a fixed IP instead
+  # interface: "192.168.1.10" # LAN address to discover from (default: the default route's)
+  port: 53317
+  alias: "Antigua"            # how Antigua shows up on the phone
+  accept_timeout_seconds: 120
+  auto_send: true             # "how long to Lowe's" also sends the route when the phone answers
+  timeout_seconds: 4
+
+focus:
+  # Follow-ups that only say "they" or "it": "how long to Lowe's", then
+  # "what time do they close?" or "what's their number?".
+  place_ttl_seconds: 600     # a place stays "they" for 10 minutes
+
+knowledge:
+  # People, history and events ("who was Frida Kahlo", "tell me about the
+  # Cuban Missile Crisis"): an overview grounded in the Wikipedia article, plus
+  # Wikidata facts for follow-ups ("Antigua, was she married?").
+  enabled: true
+  topic_ttl_seconds: 900     # follow-ups about the subject within 15 minutes
+  max_tokens: 220            # overview (3-4 sentences)
+  max_tokens_followup: 130
+  overview_sentences: "3 to 4"
+  timeout_seconds: 4
+
+recipes:
+  # "How do I make cheesecake": a real recipe from a recipe site (never one the
+  # LLM writes), read step by step. Needs search (SearXNG) enabled.
+  enabled: true
+  candidates: 10             # result pages fetched per dish, in parallel
+  fetch_timeout_seconds: 5   # give up on slow sites after this
+  cache_days: 14             # parsed recipes kept per dish
+  session_ttl_seconds: 14400 # a cooking session lasts 4 hours after its last turn
+  answer_ttl_seconds: 600    # a bare "yes"/"no" answers a question up to 10 minutes old
+  qa_max_tokens: 110          # grounded answer to a free-form cooking question
+
+news:
+  ttl_seconds: 1200          # refresh cache every 20 minutes in background
+  max_headlines: 5           # headlines to fetch per source before topic filtering
+  max_tokens_news: 150       # LLM token override for news responses (normal is 80)
+  sources:
+    - name: aljazeera
+      url: https://www.aljazeera.com/xml/rss/all.xml
+    # General world feed, not the middle_east-scoped one — that skewed every
+    # "what's in the news" toward one region regardless of what was asked.
+    - name: bbc
+      url: https://feeds.bbci.co.uk/news/world/rss.xml
+    # Reuters and AP both retired their public RSS feeds outright (not a dead
+    # link to fix — the endpoints are gone). Proxied through a Google News
+    # site-scoped search instead, using the same RSS mechanism topic search
+    # already relies on below.
+    - name: reuters
+      google_query: "site:reuters.com"
+    - name: ap
+      google_query: "site:apnews.com"
+    - name: npr
+      url: https://feeds.npr.org/1001/rss.xml
+    # Category feeds — used when "tech news", "business news", etc. is requested
+    - name: bbc_tech
+      url: https://feeds.bbci.co.uk/news/technology/rss.xml
+      category: tech
+    - name: bbc_science
+      url: https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+      category: science
+    - name: bbc_business
+      url: https://feeds.bbci.co.uk/news/business/rss.xml
+      category: business
+    - name: reuters_business
+      google_query: "site:reuters.com business"
+      category: business
+
+search:
+  enabled: true
+  url: "http://localhost:8080"
+  result_count: 3            # top N snippets injected as LLM context
+  live_result_count: 6       # wider window for fixtures/results/local news
+  home_city: "New York"       # disambiguates local teams ("Dynamo" -> Dynamo Kyiv otherwise)
+  max_tokens_search: 120     # LLM token budget (default is 65)
+  max_tokens_search_long: 220  # how-to / install answers need room for steps
+  router_enabled: true       # ask the LLM when no pattern matches (~0.5s)
+  router_timeout_seconds: 3
+  router_parallel: false     # true: run it alongside the wake check (needs OLLAMA_NUM_PARALLEL >= 2)
+  timeout_seconds: 4         # fail fast rather than stall TTS
+  # google (web) returns 0 results on this instance — blocked upstream — so it
+  # is left out; google news still works and stays. Verify with:
+  #   curl -sG localhost:8080/search --data-urlencode q=test \
+  #        --data-urlencode engines=google --data-urlencode format=json
+  engines: "google,duckduckgo,brave"  # ranked snippets; wikipedia runs separately for answer box. Not bing: junk via SearXNG
+  news_engines: "google news,bing news,duckduckgo news,google"  # used for temporal/topic news queries
+  # parallel_api_key: ""      # keyed fallback when SearXNG returns nothing (or PARALLEL_API_KEY env)
+  # parallel_keyless: true    # without a key, Parallel's free public MCP endpoint instead
+  # parallel_mode: "fast"     # turbo | fast | basic | advanced
+  cache_ttl_seconds: 900     # identical queries skip the network for 15 min
+
+# Weekly drift check (server/scripts/security_check.py): whose CI on main
+# it watches. Default: this repo's origin.
+# security_check:
+#   repos: [you/antigua, you/another-repo]
